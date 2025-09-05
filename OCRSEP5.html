@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional OCR Text Extraction</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a1a;
+            color: #e5e5e5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: #262626;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: auto;
+        }
+
+        input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 2;
+        }
+
+        .custom-file-upload {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.75rem 1.5rem;
+            background-color: #333333;
+            border: 2px dashed #4a4a4a;
+            border-radius: 8px;
+            color: #b3b3b3;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 1;
+        }
+
+        .custom-file-upload:hover {
+            background-color: #3d3d3d;
+            border-color: #5a5a5a;
+        }
+
+        button {
+            padding: 0.75rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ffffff;
+            background-color: #1e40af;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #1e3a8a;
+        }
+
+        button:disabled {
+            background-color: #4b5563;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .animation-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .image-icon {
+            width: 40px;
+            height: 40px;
+            animation: bounce 1s infinite;
+        }
+
+        .arrow {
+            width: 30px;
+            height: 30px;
+            animation: pulse 1.5s infinite;
+        }
+
+        .server-icon {
+            width: 40px;
+            height: 40px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 0.5;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.2);
+            }
+        }
+
+        .progress-bar {
+            width: 100%;
+            max-width: 400px;
+            height: 8px;
+            background-color: #333333;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress {
+            width: 0;
+            height: 100%;
+            background-color: #1e40af;
+            transition: width 0.2s ease;
+        }
+
+        .result-container {
+            background-color: #333333;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            min-height: 150px;
+            font-size: 1rem;
+            color: #e5e5e5;
+            white-space: pre-wrap;
+            word-break: break-word;
+            position: relative;
+        }
+
+        .copy-button {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            background-color: #1e40af;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .copy-button:hover {
+            background-color: #1e3a8a;
+        }
+
+        .alert {
+            background-color: #3f3f3f;
+            color: #d4d4d4;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .preview-container {
+            margin-top: 1.5rem;
+            max-width: 100%;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            border: 1px solid #4a4a4a;
+            display: none;
+        }
+
+        footer {
+            width: 100%;
+            max-width: 900px;
+            background: #262626;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            font-size: 0.9rem;
+            color: #ffffff;
+            margin-top: auto;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 1.5rem;
+            }
+
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            button, .copy-button {
+                width: 100%;
+                margin-top: 0.5rem;
+            }
+
+            .custom-file-upload {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .animation-container {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            footer {
+                font-size: 0.8rem;
+                padding: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Text Extraction from Images</h1>
+        
+        <div class="alert">
+            For best results, use clear, high-resolution images with legible text. OCR may not be 100% accurate, especially with complex layouts or blurred text.
+        </div>
+
+        <div class="upload-section">
+            <div class="file-input-wrapper">
+                <span class="custom-file-upload">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    Choose Image
+                </span>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+            <button id="uploadButton">Extract Text</button>
+        </div>
+
+        <div class="preview-container">
+            <img id="previewImage" class="preview-image" alt="Image Preview">
+        </div>
+
+        <div class="loading" id="loading">
+            <p>Processing your image... Sending to server for analysis.</p>
+            <div class="animation-container">
+                <!-- Image Icon (bouncing) -->
+                <svg class="image-icon" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <!-- Arrow Icon (pulsing) -->
+                <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+                <!-- Server Icon (bouncing) -->
+                <svg class="server-icon" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2">
+                    <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                    <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                    <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                    <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                </svg>
+            </div>
+            <div class="progress-bar">
+                <div class="progress" id="progress"></div>
+            </div>
+        </div>
+
+        <div class="result-container" id="result">
+            Extracted text will appear here...
+            <button class="copy-button" id="copyButton" style="display: none;">Copy Text</button>
+        </div>
+    </div>
+
+    <footer>
+        Created by Norwel with enhancement of Grok A.I.
+    </footer>
+
+    <script>
+        let selectedFile = null;
+        let isProcessing = false;
+
+        const fileInput = document.getElementById('fileInput');
+        const uploadButton = document.getElementById('uploadButton');
+        const loading = document.getElementById('loading');
+        const progress = document.getElementById('progress');
+        const result = document.getElementById('result');
+        const previewImage = document.getElementById('previewImage');
+        const copyButton = document.getElementById('copyButton');
+
+        // Debug file input click
+        fileInput.addEventListener('click', function() {
+            console.log('File input clicked, opening file manager...');
+        });
+
+        // Show image preview
+        fileInput.addEventListener('change', function(event) {
+            console.log('File input changed:', event.target.files);
+            selectedFile = event.target.files[0];
+            if (selectedFile) {
+                console.log('Selected file:', selectedFile.name, selectedFile.size, selectedFile.type);
+                if (selectedFile.size > 5 * 1024 * 1024) { // 5MB limit
+                    result.innerText = 'File size exceeds 5MB limit.';
+                    console.error('File size too large:', selectedFile.size);
+                    selectedFile = null;
+                    previewImage.style.display = 'none';
+                    copyButton.style.display = 'none';
+                    return;
+                }
+                if (!selectedFile.type.startsWith('image/')) {
+                    result.innerText = 'Please select a valid image file (JPEG, PNG, etc.).';
+                    console.error('Invalid file type:', selectedFile.type);
+                    selectedFile = null;
+                    previewImage.style.display = 'none';
+                    copyButton.style.display = 'none';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    console.log('FileReader loaded image, displaying preview...');
+                    previewImage.src = e.target.result;
+                    previewImage.style.display = 'block';
+                };
+                reader.onerror = function(e) {
+                    console.error('FileReader error:', e);
+                    result.innerText = 'Error reading the image file.';
+                    previewImage.style.display = 'none';
+                    copyButton.style.display = 'none';
+                };
+                reader.readAsDataURL(selectedFile);
+            } else {
+                console.log('No file selected.');
+                previewImage.style.display = 'none';
+                copyButton.style.display = 'none';
+                result.innerText = 'Please select an image first.';
+            }
+        });
+
+        // Handle text extraction
+        uploadButton.addEventListener('click', async function() {
+            console.log('Upload button clicked, selectedFile:', selectedFile);
+            if (!selectedFile) {
+                result.innerText = 'Please select an image first.';
+                copyButton.style.display = 'none';
+                console.error('No file selected for processing.');
+                return;
+            }
+
+            if (isProcessing) {
+                result.innerText = 'Processing is already in progress.';
+                copyButton.style.display = 'none';
+                console.warn('Processing already in progress.');
+                return;
+            }
+
+            isProcessing = true;
+            uploadButton.disabled = true;
+            fileInput.disabled = true;
+            loading.style.display = 'flex';
+            result.innerText = 'Extracted text will appear here...';
+            copyButton.style.display = 'none';
+            progress.style.width = '0%';
+
+            try {
+                console.log('Starting Tesseract processing...');
+                // Simulate progress for user feedback
+                let progressValue = 0;
+                const progressInterval = setInterval(() => {
+                    progressValue = Math.min(progressValue + 10, 90);
+                    progress.style.width = `${progressValue}%`;
+                }, 500);
+
+                const worker = await Tesseract.createWorker('eng', 1, {
+                    logger: info => {
+                        console.log('Tesseract progress:', info);
+                        if (info.status === 'recognizing text') {
+                            progress.style.width = `${Math.min(info.progress * 100, 90)}%`;
+                        }
+                    }
+                });
+
+                // Use FileReader to convert file to ArrayBuffer for Tesseract
+                const arrayBuffer = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Failed to read file as ArrayBuffer'));
+                    reader.readAsArrayBuffer(selectedFile);
+                });
+
+                const { data: { text } } = await worker.recognize(arrayBuffer);
+                console.log('Tesseract processing complete, text:', text);
+                clearInterval(progressInterval);
+                progress.style.width = '100%';
+                result.innerText = text || 'No text detected in the image.';
+                copyButton.style.display = text ? 'block' : 'none';
+                await worker.terminate();
+            } catch (error) {
+                console.error('Tesseract error:', error);
+                result.innerText = `An error occurred while processing the image: ${error.message}. Please try a different image or check the console for details.`;
+                copyButton.style.display = 'none';
+            } finally {
+                isProcessing = false;
+                uploadButton.disabled = false;
+                fileInput.disabled = false;
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    progress.style.width = '0%';
+                }, 500);
+            }
+        });
+
+        // Copy to clipboard
+        copyButton.addEventListener('click', function() {
+            console.log('Copy button clicked, copying text:', result.innerText);
+            navigator.clipboard.writeText(result.innerText).then(() => {
+                copyButton.innerText = 'Copied!';
+                console.log('Text copied to clipboard.');
+                setTimeout(() => {
+                    copyButton.innerText = 'Copy Text';
+                }, 2000);
+            }).catch(err => {
+                console.error('Copy failed:', err);
+                result.innerText = 'Failed to copy text.';
+            });
+        });
+    </script>
+</body>
+</html>
